@@ -1,8 +1,8 @@
 # PHP Memory Trace
 
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![PHP Version](https://img.shields.io/badge/php-%3E%3D7.4-brightgreen.svg)](https://php.net)
-[![Swoole](https://img.shields.io/badge/swoole-%3E%3D4.5-orange.svg)](https://www.swoole.com)
+[![PHP Version](https://img.shields.io/badge/php-%3E%3D7.3-brightgreen.svg)](https://php.net)
+[![Swoole](https://img.shields.io/badge/swoole-%3E%3D4.4-orange.svg)](https://www.swoole.com)
 
 A powerful PHP extension for analyzing memory usage and detecting memory leaks in PHP applications, with full support for Swoole coroutine environments.
 
@@ -17,9 +17,9 @@ A powerful PHP extension for analyzing memory usage and detecting memory leaks i
 
 ## Requirements
 
-- PHP 7.4 or higher (PHP 8.0+ recommended)
+- **PHP 7.3 or higher** (PHP 8.0+ recommended)
 - GCC or Clang compiler
-- Swoole 4.5+ (optional, for coroutine support)
+- Swoole 4.4+ (optional, for coroutine support)
 
 ## Installation
 

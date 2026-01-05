@@ -92,7 +92,8 @@ void analyze_growth_by_class(memory_snapshot *before, memory_snapshot *after, zv
             } else {
                 zval new_count;
                 ZVAL_LONG(&new_count, 1);
-                zend_hash_str_add_new(before_classes, class_name, strlen(class_name), &new_count);
+                /* Use zend_hash_str_add for PHP 7.3 compatibility */
+                zend_hash_str_add(before_classes, class_name, strlen(class_name), &new_count);
             }
         }
     } ZEND_HASH_FOREACH_END();
@@ -108,7 +109,8 @@ void analyze_growth_by_class(memory_snapshot *before, memory_snapshot *after, zv
             } else {
                 zval new_count;
                 ZVAL_LONG(&new_count, 1);
-                zend_hash_str_add_new(after_classes, class_name, strlen(class_name), &new_count);
+                /* Use zend_hash_str_add for PHP 7.3 compatibility */
+                zend_hash_str_add(after_classes, class_name, strlen(class_name), &new_count);
             }
         }
     } ZEND_HASH_FOREACH_END();
@@ -253,7 +255,8 @@ HashTable* analyze_refcount_anomalies(memory_snapshot *before, memory_snapshot *
 
             zval val;
             ZVAL_LONG(&val, mem_item->refcount);
-            zend_hash_str_add_new(before_refs, key, strlen(key), &val);
+            /* Use zend_hash_str_add for PHP 7.3 compatibility */
+            zend_hash_str_add(before_refs, key, strlen(key), &val);
         }
     } ZEND_HASH_FOREACH_END();
 

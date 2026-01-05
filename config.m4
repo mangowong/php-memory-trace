@@ -1,7 +1,7 @@
 PHP_ARG_WITH([memory_trace],
   [whether to enable memory_trace support],
   [AS_HELP_STRING([--enable-memory-trace],
-    [Enable memory trace support (requires PHP 7.4+)])],
+    [Enable memory trace support (requires PHP 7.3+)])],
   [no])
 
 if test "$PHP_MEMORY_TRACE" != "no"; then
@@ -15,11 +15,11 @@ if test "$PHP_MEMORY_TRACE" != "no"; then
   AC_MSG_RESULT([$PHP_VERSION])
 
   if test "$PHP_MAJOR_VERSION" -lt "7"; then
-    AC_MSG_ERROR([memory_trace extension requires PHP 7.4 or newer])
+    AC_MSG_ERROR([memory_trace extension requires PHP 7.3 or newer])
   fi
 
-  if test "$PHP_MAJOR_VERSION" -eq "7" && test "$PHP_MINOR_VERSION" -lt "4"; then
-    AC_MSG_ERROR([memory_trace extension requires PHP 7.4 or newer])
+  if test "$PHP_MAJOR_VERSION" -eq "7" && test "$PHP_MINOR_VERSION" -lt "3"; then
+    AC_MSG_ERROR([memory_trace extension requires PHP 7.3 or newer])
   fi
 
   AC_MSG_WARN([Using PHP $PHP_VERSION - PHP 8.0+ is recommended])

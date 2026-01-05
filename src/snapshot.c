@@ -186,7 +186,8 @@ zend_bool snapshot_capture_objects(memory_snapshot *snapshot, int max_depth)
 
         memory_item *item = traverse_object(obj, &ctx);
         if (item) {
-            zend_hash_index_add_new_ptr(&snapshot->objects, i, item);
+            /* Use zend_hash_index_add_ptr for PHP 7.3 compatibility */
+            zend_hash_index_add_ptr(&snapshot->objects, i, item);
         }
     }
 
