@@ -12,7 +12,8 @@ if test "$PHP_MEMORY_TRACE" != "no"; then
     src/analyzer.c \
     src/swoole_adapter.c \
     src/export.c \
-    src/utils.c,
+    src/utils.c \
+    src/async_worker.c,
     $ext_shared)
 
   PHP_ADD_BUILD_DIR($ext_builddir/src, 1)

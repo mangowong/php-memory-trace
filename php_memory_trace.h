@@ -46,6 +46,17 @@ ZEND_BEGIN_MODULE_GLOBALS(memory_trace)
     zend_bool swoole_enabled;
     zend_bool enabled;
     zend_bool debug;
+
+    /* New: Zero-invasion features */
+    zend_bool signal_trigger;
+    int snapshot_signal;
+    zend_bool async_mode;
+    zend_bool auto_snapshot_on_threshold;
+    size_t memory_threshold;
+    int auto_snapshot_interval;
+    char *snapshot_dir;
+    volatile sig_atomic_t snapshot_requested;
+    pid_t master_pid;
 ZEND_END_MODULE_GLOBALS(memory_trace)
 
 ZEND_EXTERN_MODULE_GLOBALS(memory_trace)
@@ -64,5 +75,10 @@ ZEND_EXTERN_MODULE_GLOBALS(memory_trace)
 
 #define TRACE_ERROR(fmt, ...) \
     php_error_docref(NULL, E_WARNING, "[MemoryTrace ERROR] " fmt, ##__VA_ARGS__)
+
+/* Signal handler and async functions */
+void memory_trace_signal_handler(int sig);
+void memory_trace_async_worker(void);
+int memory_trace_process_async_snapshot(void);
 
 #endif /* PHP_MEMORY_TRACE_H */

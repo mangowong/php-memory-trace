@@ -6,6 +6,9 @@
 #include "php_ini.h"
 #include "ext/standard/info.h"
 #include "php_memory_trace.h"
+#include "src/async_worker.h"
+#include <sys/stat.h>
+#include <sys/types.h>
 
 /* Module globals */
 ZEND_DECLARE_MODULE_GLOBALS(memory_trace)
@@ -19,6 +22,15 @@ PHP_INI_BEGIN()
     STD_PHP_INI_ENTRY("memory_trace.track_resources", "1", PHP_INI_ALL, OnUpdateBool, track_resources, zend_memory_trace_globals, memory_trace_globals)
     STD_PHP_INI_ENTRY("memory_trace.swoole_coroutine_enabled", "1", PHP_INI_ALL, OnUpdateBool, swoole_enabled, zend_memory_trace_globals, memory_trace_globals)
     STD_PHP_INI_ENTRY("memory_trace.debug", "0", PHP_INI_ALL, OnUpdateBool, debug, zend_memory_trace_globals, memory_trace_globals)
+
+    /* New: Zero-invasion options */
+    STD_PHP_INI_ENTRY("memory_trace.signal_trigger", "0", PHP_INI_SYSTEM|PHP_INI_PERDIR, OnUpdateBool, signal_trigger, zend_memory_trace_globals, memory_trace_globals)
+    STD_PHP_INI_ENTRY("memory_trace.snapshot_signal", "10", PHP_INI_SYSTEM|PHP_INI_PERDIR, OnUpdateLong, snapshot_signal, zend_memory_trace_globals, memory_trace_globals)
+    STD_PHP_INI_ENTRY("memory_trace.async_mode", "1", PHP_INI_ALL, OnUpdateBool, async_mode, zend_memory_trace_globals, memory_trace_globals)
+    STD_PHP_INI_ENTRY("memory_trace.auto_snapshot_on_threshold", "0", PHP_INI_ALL, OnUpdateBool, auto_snapshot_on_threshold, zend_memory_trace_globals, memory_trace_globals)
+    STD_PHP_INI_ENTRY("memory_trace.memory_threshold", "536870912", PHP_INI_ALL, OnUpdateLong, memory_threshold, zend_memory_trace_globals, memory_trace_globals)
+    STD_PHP_INI_ENTRY("memory_trace.auto_snapshot_interval", "0", PHP_INI_ALL, OnUpdateLong, auto_snapshot_interval, zend_memory_trace_globals, memory_trace_globals)
+    STD_PHP_INI_ENTRY("memory_trace.snapshot_dir", "/tmp/memory_traces", PHP_INI_ALL, OnUpdateString, snapshot_dir, zend_memory_trace_globals, memory_trace_globals)
 PHP_INI_END()
 /* }}} */
 
@@ -493,6 +505,23 @@ PHP_MINIT_FUNCTION(memory_trace)
     /* Initialize snapshots hash table */
     MEMORY_TRACE_G(snapshots) = zend_new_array(16);
 
+    /* Initialize async flags */
+    MEMORY_TRACE_G(snapshot_requested) = 0;
+    MEMORY_TRACE_G(master_pid) = 0;
+
+    /* Setup signal handler if enabled */
+    if (MEMORY_TRACE_G(signal_trigger)) {
+        memory_trace_setup_signal_handler();
+    }
+
+    /* Create snapshot directory if needed */
+    if (MEMORY_TRACE_G(snapshot_dir)) {
+        struct stat st;
+        if (stat(MEMORY_TRACE_G(snapshot_dir), &st) != 0) {
+            mkdir(MEMORY_TRACE_G(snapshot_dir), 0755);
+        }
+    }
+
     TRACE_DEBUG("Module initialized");
     return SUCCESS;
 }
@@ -501,6 +530,11 @@ PHP_MINIT_FUNCTION(memory_trace)
 /* {{{ PHP_MSHUTDOWN_FUNCTION */
 PHP_MSHUTDOWN_FUNCTION(memory_trace)
 {
+    /* Clean up signal handler */
+    if (MEMORY_TRACE_G(signal_trigger)) {
+        memory_trace_cleanup_signal_handler();
+    }
+
     /* Clean up snapshots */
     if (MEMORY_TRACE_G(snapshots)) {
         clear_all_snapshots();
@@ -509,9 +543,28 @@ PHP_MSHUTDOWN_FUNCTION(memory_trace)
         MEMORY_TRACE_G(snapshots) = NULL;
     }
 
+    /* Free snapshot dir string */
+    if (MEMORY_TRACE_G(snapshot_dir)) {
+        efree(MEMORY_TRACE_G(snapshot_dir));
+        MEMORY_TRACE_G(snapshot_dir) = NULL;
+    }
+
     UNREGISTER_INI_ENTRIES();
 
     TRACE_DEBUG("Module shutdown");
+    return SUCCESS;
+}
+/* }}} */
+
+/* {{{ PHP_RSHUTDOWN_FUNCTION */
+PHP_RSHUTDOWN_FUNCTION(memory_trace)
+{
+    /* Process async snapshot at request end */
+    if (MEMORY_TRACE_G(enabled) && MEMORY_TRACE_G(async_mode)) {
+        memory_trace_process_async_snapshot();
+        memory_trace_check_interval_snapshot();
+    }
+
     return SUCCESS;
 }
 /* }}} */
@@ -543,8 +596,8 @@ zend_module_entry memory_trace_module_entry = {
     memory_trace_functions,
     PHP_MINIT(memory_trace),
     PHP_MSHUTDOWN(memory_trace),
-    NULL,
-    NULL,
+    NULL, /* RINIT */
+    PHP_RSHUTDOWN(memory_trace), /* RSHUTDOWN - for async snapshot processing */
     PHP_MINFO(memory_trace),
     PHP_MEMORY_TRACE_VERSION,
     STANDARD_MODULE_PROPERTIES
