@@ -1,0 +1,23 @@
+# Makefile for PHP Memory Trace Extension
+
+PHP_BIN ?= php
+PHPIZE ?= phpize
+
+.PHONY: all clean distclean test
+
+all:
+	@echo "Run 'make' after ./configure"
+
+clean:
+	$(MAKE) clean
+	rm -f tests/*.diff tests/*.exp tests/*.out tests/*.sh
+
+distclean:
+	$(MAKE) distclean
+	rm -f tests/*.diff tests/*.exp tests/*.out tests/*.sh
+
+test: all
+	$(MAKE) test TESTS="tests/*.phpt"
+
+run-tests:
+	$(PHP_BIN) run-tests.php -p $(PHP_BIN) tests/*.phpt
